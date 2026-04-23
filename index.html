@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>慕白的小屋 | MU BAI</title>
+    <style>
+        /* --- 1. 定义视觉基调 --- */
+        :root {
+            --mubai-white: #ffffff;
+            --mubai-border: #5d4037;   /* 温暖的深啡色边框 */
+            --shrine-pink: #fdf2f0;   /* 柔和的底色 */
+            --accent-peach: #ffcad4;  /* 桃粉色点缀 */
+            --text-main: #5d4037;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            background-color: #f7ede2; /* 全局奶油色背景 */
+            display: flex; align-items: center; justify-content: center; 
+            min-height: 100vh; font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        /* --- 2. 整体背景板 (The Panel) --- */
+        .stage {
+            background: var(--shrine-pink);
+            width: 340px; padding: 40px 20px;
+            border: 6px solid var(--mubai-border);
+            border-radius: 50px;
+            box-shadow: 10px 10px 0px #d5bdaf; /* 2D 漫画感投影 */
+            text-align: center;
+            position: relative;
+        }
+
+        /* --- 3. 代码手绘：慕白角色 (The Character) --- */
+        .mubai {
+            width: 100px; height: 90px;
+            background: var(--mubai-white);
+            border: 5px solid var(--mubai-border);
+            border-radius: 50% 50% 40% 40%;
+            margin: 0 auto 10px;
+            position: relative;
+            z-index: 1;
+            transition: 0.3s;
+        }
+        /* 腮红 */
+        .mubai::before {
+            content: ''; position: absolute; bottom: 25px; left: 10px;
+            width: 15px; height: 8px; background: #ffcfd2; border-radius: 50%;
+            box-shadow: 55px 0 0 #ffcfd2; /* 左右腮红 */
+        }
+        /* 眼睛 */
+        .eye {
+            width: 8px; height: 8px; background: var(--mubai-border);
+            border-radius: 50%; position: absolute; top: 35px;
+        }
+        .eye.left { left: 25px; }
+        .eye.right { right: 25px; }
+
+        /* --- 4. 签筒与签子 (The Items) --- */
+        .shaker-area {
+            position: relative; width: 120px; height: 140px; margin: 0 auto;
+        }
+
+        /* 签子 */
+        .stick {
+            width: 8px; height: 90px; background: #fff;
+            border: 3px solid var(--mubai-border);
+            position: absolute; bottom: 20px; left: 50%;
+            transform-origin: bottom center; border-radius: 4px;
+            transition: 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+        .s1 { transform: translateX(-20px) rotate(-10deg); }
+        .s2 { transform: translateX(-5px) rotate(2deg); }
+        .s3 { transform: translateX(10px) rotate(8deg); }
+        
+        /* 签筒 */
+        .tong {
+            width: 90px; height: 100px;
+            background: var(--accent-peach);
+            border: 5px solid var(--mubai-border);
+            border-radius: 10px 10px 30px 30px;
+            position: absolute; bottom: 0; left: 15px;
+            z-index: 2;
+        }
+
+        /* --- 5. 动画效果 --- */
+        /* 摇晃中... */
+        @keyframes drawing {
+            0%, 100% { transform: translate(0,0) rotate(0); }
+            20% { transform: translate(-5px, 5px) rotate(-5deg); }
+            40% { transform: translate(5px, -5px) rotate(5deg); }
+            60% { transform: translate(-5px, -5px) rotate(-5deg); }
+            80% { transform: translate(5px, 5px) rotate(5deg); }
+        }
+        .is-active .mubai, .is-active .shaker-area {
+            animation: drawing 0.15s infinite;
+        }
+
+        /* 结果弹出 */
+        .is-result .s2 {
+            transform: translateX(-5px) translateY(-80px) rotate(-5deg);
+            background: #ff758c; border-color: #fff;
+        }
+
+        /* --- 6. 交互元素 --- */
+        .msg-box {
+            height: 60px; margin-top: 20px; font-weight: bold;
+            font-size: 1.2rem; color: #d68c45;
+        }
+
+        button {
+            background: #b7e4c7;
+            border: 4px solid var(--mubai-border);
+            padding: 12px 30px; border-radius: 20px;
+            font-size: 1.1rem; color: var(--mubai-border);
+            font-weight: 900; cursor: pointer;
+            box-shadow: 0 6px 0 var(--mubai-border);
+            transition: 0.1s;
+        }
+        button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--mubai-border); }
+        button:disabled { opacity: 0.5; }
+
+    </style>
+</head>
+<body>
+
+    <div class="stage" id="shrine">
+        <h2 style="color:var(--text-main); margin-bottom:20px;">慕白求签</h2>
+        
+        <div class="mubai">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+        </div>
+
+        <div class="shaker-area">
+            <div class="stick s1"></div>
+            <div class="stick s3"></div>
+            <div class="stick s2" id="prize"></div> <div class="tong"></div>
+        </div>
+
+        <div class="msg-box" id="msg"></div>
+
+        <button id="btn" onclick="draw()">帮我摇一签</button>
+    </div>
+
+    <script>
+        function draw() {
+            const shrine = document.getElementById('shrine');
+            const msg = document.getElementById('msg');
+            const btn = document.getElementById('btn');
+
+            // 1. 初始化状态
+            shrine.classList.remove('is-result');
+            shrine.classList.add('is-active');
+            msg.innerText = "慕白努力摇晃中...";
+            btn.disabled = true;
+
+            // 2. 模拟摇晃时间 (1.5秒)
+            setTimeout(() => {
+                shrine.classList.remove('is-active');
+                shrine.classList.add('is-result');
+                
+                const results = ["✨ 万事顺遂", "🍊 大吉大利", "🌙 睡个好觉", "💖 遇见小确幸", "🍀 好运发生"];
+                msg.innerText = results[Math.floor(Math.random()*results.length)];
+                
+                btn.disabled = false;
+                btn.innerText = "再摇一次";
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
